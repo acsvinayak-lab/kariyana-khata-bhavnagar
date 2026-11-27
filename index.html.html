@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shreeji Kariyana Store - Bhavnagar POS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for crisp English & Gujarati rendering -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Gujarati', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                            800: '#9a3412',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom utilities for mobile-first feel & print receipt */
+        body {
+            font-family: 'Inter', 'Noto Sans Gujarati', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* Hide scrollbars on horizontal category chips */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Print styles so receipt prints cleanly */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-receipt, #printable-receipt * {
+                visibility: visible;
+            }
+            #printable-receipt {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 10px !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased select-none pb-24">
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-gradient-to-r from-brand-700 to-brand-600 text-white shadow-md">
+        <div class="max-w-3xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="bg-white/20 p-2 rounded-xl shrink-0">
+                    <!-- Store Icon -->
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                </div>
+                <div class="truncate">
+                    <h1 id="header-shop-name" class="font-bold text-base sm:text-lg leading-tight truncate">Shreeji Kariyana Store</h1>
+                    <p id="header-shop-sub" class="text-xs text-brand-100 truncate">Bhavnagar • Offline POS</p>
+                </div>
+            </div>
+
+            <!-- Bilingual Language Toggle Pill -->
+            <button onclick="toggleLanguage()" class="shrink-0 flex items-center bg-black/25 hover:bg-black/35 active:scale-95 transition rounded-full p-1 border border-white/20" aria-label="Switch Language">
+                <span id="lang-pill-en" class="px-2.5 py-1 rounded-full text-xs font-bold transition-all bg-white text-brand-700 shadow-sm">ENG</span>
+                <span id="lang-pill-gu" class="px-2.5 py-1 rounded-full text-xs font-bold transition-all text-white">ગુજરાતી</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-md pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+        <div id="toast-box" class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-medium border border-slate-700">
+            <span id="toast-icon" class="text-emerald-400 shrink-0">✓</span>
+            <span id="toast-message">Saved successfully</span>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="max-w-3xl mx-auto px-3 pt-3">
+
+        <!-- ==================== TAB 1: BILLING (POS) ==================== -->
+        <section id="tab-billing" class="space-y-3">
+            <!-- Quick Action Bar: Search & Custom Loose Item -->
+            <div class="flex gap-2">
+                <div class="relative flex-1">
+                    <svg class="w-5 h-5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text" id="pos-search" oninput="renderPosItems()" placeholder="Search item (e.g. Singtel, Tuvar, ગોળ)..." class="w-full pl-10 pr-8 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <button id="pos-search-clear" onclick="clearPosSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">✕</button>
+                </div>
+                <button onclick="openCustomItemModal()" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-3.5 py-2.5 rounded-xl font-semibold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    <span data-i18n="looseItem">Loose Item</span>
+                </button>
+            </div>
+
+            <!-- Category Filter Chips -->
+            <div id="pos-categories" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Items Grid for Fast Tap -->
+            <div id="pos-items-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: ITEMS / INVENTORY ==================== -->
+        <section id="tab-inventory" class="hidden space-y-4">
+            <!-- Add / Edit Item Form Card -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 id="inv-form-title" class="font-bold text-base text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-6 bg-brand-600 rounded-full"></span>
+                        <span data-i18n="addNewItem">Add New Kariyana Item</span>
+                    </h2>
+                    <button id="inv-cancel-edit" onclick="resetItemForm()" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg">
+                        <span data-i18n="cancel">Cancel</span>
+                    </button>
+                </div>
+
+                <form id="item-form" onsubmit="saveInventoryItem(event)" class="space-y-3">
+                    <input type="hidden" id="item-id">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="itemNameEn">Item Name (English) *</label>
+                            <input type="text" id="item-name-en" required placeholder="e.g. Groundnut Oil 1L" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="itemNameGu">Item Name (Gujarati - ગુજરાતી)</label>
+                            <input type="text" id="item-name-gu" placeholder="દા.ત. સીંગતેલ ૧ લિટર" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="price">Price (₹) *</label>
+                            <input type="number" id="item-price" step="0.01" min="0" required placeholder="165" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="unit">Unit</label>
+                            <select id="item-unit" class="w-full px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                                <option value="kg">kg (કિલો)</option>
+                                <option value="gm">gm (ગ્રામ)</option>
+                                <option value="ltr">ltr (લિટર)</option>
+                                <option value="pcs">pcs (નંગ)</option>
+                                <option value="tin">tin (ડબ્બો)</option>
+                                <option value="pkt">pkt (પેકેટ)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="stock">Stock Qty</label>
+                            <input type="number" id="item-stock" step="0.01" min="0" value="50" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="category">Category</label>
+                            <select id="item-category" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                                <option value="Oil & Ghee">Oil & Ghee (તેલ અને ઘી)</option>
+                                <option value="Grains & Pulses">Grains & Pulses (અનાજ અને કઠોળ)</option>
+                                <option value="Spices & Masala">Spices & Masala (મસાલા)</option>
+                                <option value="Tea, Sugar & Jaggery">Tea, Sugar & Jaggery (ચા, ખાંડ, ગોળ)</option>
+                                <option value="Dairy & Bakery">Dairy & Bakery (દૂધ અને બેકરી)</option>
+                                <option value="Soap & Household">Soap & Household (સાબુ અને ઘરવપરાશ)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 active:scale-98 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            <span id="inv-submit-btn" data-i18n="saveItem">Save Item</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Search & Inventory List -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 class="font-bold text-slate-800 text-sm">
+                        <span data-i18n="allItemsList">Shop Items List</span> (<span id="inv-total-count">0</span>)
+                    </h3>
+                    <input type="text" id="inv-search" oninput="renderInventoryList()" placeholder="Search items to edit/delete..." class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div id="inventory-list" class="divide-y divide-slate-100">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: BILLS & KHATA (UDHAR) ==================== -->
+        <section id="tab-history" class="hidden space-y-4">
+            <!-- Summary KPI Cards -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500" data-i18n="totalSales">Total Sales</p>
+                    <p id="kpi-total-sales" class="text-xl font-extrabold text-emerald-600 mt-0.5">₹0</p>
+                    <p id="kpi-bill-count" class="text-[11px] text-slate-400 mt-0.5">0 Bills</p>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500" data-i18n="pendingUdhar">Pending Udhar (Khata)</p>
+                    <p id="kpi-pending-udhar" class="text-xl font-extrabold text-rose-600 mt-0.5">₹0</p>
+                    <p id="kpi-udhar-count" class="text-[11px] text-slate-400 mt-0.5">0 Customers</p>
+                </div>
+            </div>
+
+            <!-- Sub-filter Tabs: All Bills vs Udhar Khata -->
+            <div class="flex bg-slate-200/80 p-1 rounded-xl">
+                <button id="hist-filter-all" onclick="setHistoryFilter('all')" class="flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-slate-800 shadow-sm transition" data-i18n="allBills">All Bills</button>
+                <button id="hist-filter-udhar" onclick="setHistoryFilter('udhar')" class="flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 transition" data-i18n="udharKhataOnly">Udhar / Khata Only</button>
+            </div>
+
+            <!-- Search Bills -->
+            <input type="text" id="hist-search" oninput="renderBillsHistory()" placeholder="Search by Customer Name, Mobile or Bill #..." class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+
+            <!-- Bills List -->
+            <div id="bills-history-list" class="space-y-2.5">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: SETTINGS & BACKUP/RESTORE ==================== -->
+        <section id="tab-settings" class="hidden space-y-4">
+            <!-- Shop Details Form -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+                    <span class="w-2 h-6 bg-brand-600 rounded-full"></span>
+                    <span data-i18n="shopDetails">Shop Profile (Shown on Bill)</span>
+                </h2>
+                <form onsubmit="saveShopSettings(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="shopNameEn">Shop Name (English)</label>
+                        <input type="text" id="set-shop-en" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="shopNameGu">Shop Name (Gujarati - ગુજરાતી)</label>
+                        <input type="text" id="set-shop-gu" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="shopPhone">Shop Mobile Number</label>
+                            <input type="tel" id="set-shop-phone" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="shopAddress">Address (Bhavnagar)</label>
+                            <input type="text" id="set-shop-address" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm transition" data-i18n="saveSettings">Save Shop Details</button>
+                </form>
+            </div>
+
+            <!-- Backup & Restore Facility -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+                            <span class="w-2 h-6 bg-emerald-600 rounded-full"></span>
+                            <span data-i18n="backupRestore">Backup & Restore Data</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-1" data-i18n="backupDesc">Keep your items, bills & khata safe. Download backup file or send to your own WhatsApp.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <!-- Download JSON Backup -->
+                    <button onclick="downloadBackup()" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold py-3 px-4 rounded-xl text-sm shadow-sm transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span data-i18n="downloadBackup">Download Backup (.json)</span>
+                    </button>
+
+                    <!-- Share Backup Summary via WhatsApp -->
+                    <button onclick="shareBackupWhatsApp()" class="flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20bd5a] active:scale-98 text-white font-bold py-3 px-4 rounded-xl text-sm shadow-sm transition">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+                        <span data-i18n="backupWhatsApp">Send Summary on WhatsApp</span>
+                    </button>
+                </div>
+
+                <!-- Restore File Input -->
+                <div class="pt-2 border-t border-slate-100">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="restoreFromFile">Restore Data from Backup File (.json)</label>
+                    <div class="flex gap-2">
+                        <input type="file" id="restore-file-input" accept=".json" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 border border-slate-200 rounded-xl bg-slate-50">
+                        <button onclick="restoreBackup()" class="shrink-0 bg-brand-600 hover:bg-brand-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition" data-i18n="restoreBtn">Restore</button>
+                    </div>
+                </div>
+
+                <!-- Demo Data Reset -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <span class="text-xs text-slate-500" data-i18n="resetDemoDesc">Reload Bhavnagar default items</span>
+                    <button onclick="confirmResetDemo()" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 transition" data-i18n="resetDemoBtn">Reset Demo Items</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Floating Cart Bar (Visible on Billing Tab when cart has items) -->
+    <div id="floating-cart-bar" class="hidden fixed bottom-16 left-0 right-0 z-30 px-3 pb-2 pointer-events-none">
+        <div class="max-w-3xl mx-auto pointer-events-auto">
+            <button onclick="openCartDrawer()" class="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-2xl p-3.5 shadow-xl flex items-center justify-between border border-slate-700 active:scale-99 transition">
+                <div class="flex items-center gap-3">
+                    <span id="cart-badge-count" class="bg-brand-500 text-white font-extrabold text-xs px-2.5 py-1 rounded-lg">0</span>
+                    <div class="text-left">
+                        <p class="text-xs text-slate-300 font-medium" data-i18n="viewCurrentBill">View Current Bill</p>
+                        <p id="cart-bar-total" class="text-base font-extrabold text-white">₹0.00</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-xl">
+                    <span data-i18n="makeBill">Open Bill</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Thumb-Friendly Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.04)] no-print">
+        <div class="max-w-3xl mx-auto grid grid-cols-4">
+            <button onclick="switchTab('billing')" id="nav-billing" class="nav-btn flex flex-col items-center justify-center py-2 text-brand-600 font-bold">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                <span class="text-[11px]" data-i18n="navBilling">Billing</span>
+            </button>
+            <button onclick="switchTab('inventory')" id="nav-inventory" class="nav-btn flex flex-col items-center justify-center py-2 text-slate-500 font-medium">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                <span class="text-[11px]" data-i18n="navItems">Items (+/-)</span>
+            </button>
+            <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center py-2 text-slate-500 font-medium">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span class="text-[11px]" data-i18n="navBills">Bills/Khata</span>
+            </button>
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center py-2 text-slate-500 font-medium">
+                <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span class="text-[11px]" data-i18n="navBackup">Backup/Set</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== MODAL 1: CART & CHECKOUT DRAWER ==================== -->
+    <div id="cart-modal" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base" data-i18n="currentBillTitle">Current Customer Bill</h3>
+                    <p class="text-xs text-slate-400" data-i18n="adjustQtyHint">Tap qty to enter loose weight (e.g. 0.25)</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="clearCart()" class="text-xs bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 px-2.5 py-1.5 rounded-lg font-semibold" data-i18n="clearCart">Clear</button>
+                    <button onclick="closeCartDrawer()" class="p-1.5 bg-white/10 rounded-full hover:bg-white/20">✕</button>
+                </div>
+            </div>
+
+            <!-- Cart Items List -->
+            <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-2.5 divide-y divide-slate-100">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Customer & Payment Checkout Form -->
+            <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="cust-name" placeholder="Customer Name (Optional)" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input type="tel" id="cust-phone" placeholder="WhatsApp No. (10 digits)" maxlength="10" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <!-- Payment Mode Selector -->
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1" data-i18n="paymentMode">Payment Mode</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="setPaymentMode('Cash')" id="pay-Cash" class="pay-mode-btn py-2 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-700">💵 Cash (રોકડ)</button>
+                        <button type="button" onclick="setPaymentMode('UPI')" id="pay-UPI" class="pay-mode-btn py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600">📱 UPI / GPay</button>
+                        <button type="button" onclick="setPaymentMode('Udhar')" id="pay-Udhar" class="pay-mode-btn py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600">📒 Udhar (ઉધાર)</button>
+                    </div>
+                </div>
+
+                <!-- Discount & Grand Total -->
+                <div class="flex items-center justify-between pt-1">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold text-slate-600" data-i18n="discount">Discount (₹):</span>
+                        <input type="number" id="bill-discount" value="0" min="0" oninput="updateCartTotals()" class="w-20 px-2 py-1 bg-white border border-slate-200 rounded-lg text-sm font-bold text-right">
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-500 block" data-i18n="grandTotal">Grand Total</span>
+                        <span id="checkout-grand-total" class="text-xl font-extrabold text-slate-900">₹0.00</span>
+                    </div>
+                </div>
+
+                <!-- Generate & Open Bill Button -->
+                <button onclick="generateFinalBill()" class="w-full bg-brand-600 hover:bg-brand-700 active:scale-98 text-white font-extrabold py-3.5 rounded-2xl shadow-lg text-sm sm:text-base flex items-center justify-center gap-2 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span data-i18n="generateAndOpenBill">Generate & Open Bill</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: CUSTOM / LOOSE ITEM MODAL ==================== -->
+    <div id="custom-item-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-base text-slate-800" data-i18n="addLooseItemTitle">Add Loose / Quick Item</h3>
+                <button onclick="closeCustomItemModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+            </div>
+            <form onsubmit="addCustomItemToCart(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="itemName">Item Name *</label>
+                    <input type="text" id="custom-name" required placeholder="e.g. Chhuta Masala / Biscuit" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="rate">Rate (₹) *</label>
+                        <input type="number" id="custom-price" step="0.01" min="0.1" required placeholder="50" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="qty">Qty / Weight *</label>
+                        <input type="number" id="custom-qty" step="0.01" min="0.01" value="1" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm" data-i18n="addToBillBtn">Add to Bill</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: BILL OPENING / RECEIPT & WHATSAPP SHARE ==================== -->
+    <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 overflow-y-auto">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden my-auto">
+            <!-- Top Actions Bar -->
+            <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between no-print">
+                <span class="font-bold text-sm flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span data-i18n="billReceiptPreview">Bill Receipt (Open)</span>
+                </span>
+                <button onclick="closeReceiptModal()" class="bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg text-xs font-bold">✕ Close</button>
+            </div>
+
+            <!-- Printable Digital Receipt Paper -->
+            <div id="printable-receipt" class="p-5 bg-white text-slate-900 font-mono text-xs sm:text-sm space-y-3">
+                <div class="text-center border-b-2 border-dashed border-slate-300 pb-3">
+                    <h2 id="rec-shop-name" class="font-sans font-extrabold text-lg sm:text-xl text-slate-900 uppercase tracking-tight">Shreeji Kariyana Store</h2>
+                    <p id="rec-shop-address" class="font-sans text-xs text-slate-600">Main Bazaar, Bhavnagar, Gujarat</p>
+                    <p id="rec-shop-phone" class="font-sans text-xs text-slate-600">Mo: +91 98250 12345</p>
+                </div>
+
+                <div class="flex justify-between text-xs border-b border-dashed border-slate-300 pb-2 font-sans">
+                    <div>
+                        <p><span class="text-slate-500">Bill No:</span> <strong id="rec-bill-no">#1001</strong></p>
+                        <p><span class="text-slate-500">Customer:</span> <strong id="rec-cust-name">Walk-in</strong></p>
+                    </div>
+                    <div class="text-right">
+                        <p id="rec-date" class="text-slate-600">27/11/2026</p>
+                        <p><span id="rec-pay-badge" class="px-2 py-0.5 rounded font-bold text-[11px] bg-emerald-100 text-emerald-800">CASH</span></p>
+                    </div>
+                </div>
+
+                <!-- Receipt Items Table -->
+                <table class="w-full text-left font-sans text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-300 text-slate-500">
+                            <th class="py-1.5" data-i18n="thItem">Item</th>
+                            <th class="py-1.5 text-center" data-i18n="thQty">Qty</th>
+                            <th class="py-1.5 text-right" data-i18n="thRate">Rate</th>
+                            <th class="py-1.5 text-right" data-i18n="thAmt">Amt</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rec-items-body" class="divide-y divide-slate-100">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+
+                <!-- Totals -->
+                <div class="border-t-2 border-dashed border-slate-300 pt-2.5 space-y-1 font-sans">
+                    <div id="rec-discount-row" class="hidden flex justify-between text-xs text-slate-600">
+                        <span data-i18n="discount">Discount:</span>
+                        <span id="rec-discount">-₹0.00</span>
+                    </div>
+                    <div class="flex justify-between text-base font-extrabold text-slate-900">
+                        <span data-i18n="totalAmount">TOTAL AMOUNT:</span>
+                        <span id="rec-grand-total">₹0.00</span>
+                    </div>
+                </div>
+
+                <div class="text-center pt-2 border-t border-dashed border-slate-300 font-sans text-[11px] text-slate-500">
+                    <p id="rec-thank-you">આભાર! ફરી પધારશો • Thank You! Visit Again</p>
+                </div>
+            </div>
+
+            <!-- Share & Print Action Buttons -->
+            <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-2.5 no-print">
+                <button onclick="shareCurrentBillOnWhatsApp()" class="w-full bg-[#25D366] hover:bg-[#20bd5a] active:scale-98 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 text-sm sm:text-base transition">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+                    <span data-i18n="shareWhatsApp">Share Bill on WhatsApp</span>
+                </button>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="copyReceiptText()" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        <span data-i18n="copyBill">Copy Text</span>
+                    </button>
+                    <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        <span data-i18n="printReceipt">Print / PDF</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (Replaces window.confirm) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-2xl p-5 shadow-2xl space-y-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl font-bold">!</div>
+            <p id="confirm-text" class="text-sm font-semibold text-slate-800">Are you sure?</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancel</button>
+                <button id="confirm-yes-btn" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">Yes, Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 1. STATE & DEFAULT BHAVNAGAR KARIYANA DATA ====================
+        const STORAGE_KEY = 'bhavnagar_kariyana_pos_v1';
+
+        const DEFAULT_ITEMS = [
+            { id: 'itm_1', nameEn: 'Singtel (Groundnut Oil) 15L Tin', nameGu: 'સીંગતેલ ૧૫ લિટર ડબ્બો', price: 2480, unit: 'tin', category: 'Oil & Ghee', stock: 18 },
+            { id: 'itm_2', nameEn: 'Singtel (Groundnut Oil) 1L', nameGu: 'સીંગતેલ ૧ લિટર પાઉચ', price: 168, unit: 'ltr', category: 'Oil & Ghee', stock: 45 },
+            { id: 'itm_3', nameEn: 'Desi Tuvar Dal (Unpolished)', nameGu: 'દેશી તુવેર દાળ', price: 155, unit: 'kg', category: 'Grains & Pulses', stock: 60 },
+            { id: 'itm_4', nameEn: 'Lokwan Wheat (Gehu)', nameGu: 'લોકવન ઘઉં', price: 36, unit: 'kg', category: 'Grains & Pulses', stock: 150 },
+            { id: 'itm_5', nameEn: 'Desi Bajri (Pearl Millet)', nameGu: 'દેશી બાજરી', price: 34, unit: 'kg', category: 'Grains & Pulses', stock: 80 },
+            { id: 'itm_6', nameEn: 'Kolhapuri / Desi Jaggery (Gol)', nameGu: 'દેશી ગોળ', price: 54, unit: 'kg', category: 'Tea, Sugar & Jaggery', stock: 50 },
+            { id: 'itm_7', nameEn: 'Sugar (Khand)', nameGu: 'ખાંડ', price: 44, unit: 'kg', category: 'Tea, Sugar & Jaggery', stock: 100 },
+            { id: 'itm_8', nameEn: 'Wagh Bakri Tea 500g', nameGu: 'વાઘ બકરી ચા ૫૦૦ ગ્રામ', price: 255, unit: 'pkt', category: 'Tea, Sugar & Jaggery', stock: 30 },
+            { id: 'itm_9', nameEn: 'Chana Besan (Gram Flour)', nameGu: 'ચણાનો લોટ (બેસન)', price: 88, unit: 'kg', category: 'Grains & Pulses', stock: 40 },
+            { id: 'itm_10', nameEn: 'Kashmiri Red Chilli Powder', nameGu: 'કાશ્મીરી લાલ મરચું પાવડર', price: 320, unit: 'kg', category: 'Spices & Masala', stock: 25 },
+            { id: 'itm_11', nameEn: 'Selam Turmeric (Haldar)', nameGu: 'સેલમ હળદર પાવડર', price: 240, unit: 'kg', category: 'Spices & Masala', stock: 25 },
+            { id: 'itm_12', nameEn: 'Unjha Jeera (Cumin Seeds)', nameGu: 'ઊંઝા જીરું', price: 340, unit: 'kg', category: 'Spices & Masala', stock: 20 },
+            { id: 'itm_13', nameEn: 'Tata Salt 1kg', nameGu: 'ટાટા મીઠું ૧ કિલો', price: 28, unit: 'pkt', category: 'Spices & Masala', stock: 60 },
+            { id: 'itm_14', nameEn: 'Amul Gold Milk 500ml', nameGu: 'અમૂલ ગોલ્ડ દૂધ ૫૦૦ મિલી', price: 33, unit: 'pkt', category: 'Dairy & Bakery', stock: 40 },
+            { id: 'itm_15', nameEn: 'Parle-G Biscuit Family Pack', nameGu: 'પારલે-જી બિસ્કિટ', price: 25, unit: 'pkt', category: 'Dairy & Bakery', stock: 50 },
+            { id: 'itm_16', nameEn: 'Rin Detergent Bar (Large)', nameGu: 'રીન કપડાં ધોવાનો સાબુ', price: 20, unit: 'pcs', category: 'Soap & Household', stock: 48 }
+        ];
+
+        const DEFAULT_SETTINGS = {
+            shopNameEn: 'Shreeji Kariyana Store',
+            shopNameGu: 'શ્રીજી કરિયાણા સ્ટોર',
+            phone: '9825012345',
+            address: 'Waghawadi Road, Bhavnagar'
+        };
+
+        let appState = {
+            lang: 'en', // 'en' or 'gu'
+            settings: { ...DEFAULT_SETTINGS },
+            items: [...DEFAULT_ITEMS],
+            bills: [],
+            nextBillNo: 1001
+        };
+
+        // Runtime volatile state
+        let cart = []; // { id, nameEn, nameGu, price, unit, qty }
+        let selectedCategory = 'All';
+        let selectedPaymentMode = 'Cash';
+        let currentOpenedBill = null;
+        let historyFilter = 'all';
+
+        // ==================== 2. BILINGUAL DICTIONARY ====================
+        const I18N = {
+            en: {
+                looseItem: 'Loose Item',
+                addNewItem: 'Add New Kariyana Item',
+                editItemTitle: 'Edit Kariyana Item',
+                cancel: 'Cancel',
+                itemNameEn: 'Item Name (English) *',
+                itemNameGu: 'Item Name (Gujarati - ગુજરાતી)',
+                price: 'Price (₹) *',
+                unit: 'Unit',
+                stock: 'Stock Qty',
+                category: 'Category',
+                saveItem: 'Save Item',
+                updateItem: 'Update Item',
+                allItemsList: 'Shop Items List',
+                totalSales: 'Total Sales',
+                pendingUdhar: 'Pending Udhar (Khata)',
+                allBills: 'All Bills',
+                udharKhataOnly: 'Udhar / Khata Only',
+                shopDetails: 'Shop Profile (Shown on Bill)',
+                shopNameEn: 'Shop Name (English)',
+                shopNameGu: 'Shop Name (Gujarati - ગુજરાતી)',
+                shopPhone: 'Shop Mobile Number',
+                shopAddress: 'Address (Bhavnagar)',
+                saveSettings: 'Save Shop Details',
+                backupRestore: 'Backup & Restore Data',
+                backupDesc: 'Keep your items, bills & khata safe. Download backup file or send to your own WhatsApp.',
+                downloadBackup: 'Download Backup (.json)',
+                backupWhatsApp: 'Send Summary on WhatsApp',
+                restoreFromFile: 'Restore Data from Backup File (.json)',
+                restoreBtn: 'Restore',
+                resetDemoDesc: 'Reload Bhavnagar default items',
+                resetDemoBtn: 'Reset Demo Items',
+                viewCurrentBill: 'View Current Bill',
+                makeBill: 'Open Bill',
+                navBilling: 'Billing',
+                navItems: 'Items (+/-)',
+                navBills: 'Bills/Khata',
+                navBackup: 'Backup/Set',
+                currentBillTitle: 'Current Customer Bill',
+                adjustQtyHint: 'Tap qty to enter loose weight (e.g. 0.25)',
+                clearCart: 'Clear',
+                paymentMode: 'Payment Mode',
+                discount: 'Discount (₹):',
+                grandTotal: 'Grand Total',
+                generateAndOpenBill: 'Generate & Open Bill',
+                addLooseItemTitle: 'Add Loose / Quick Item',
+                itemName: 'Item Name *',
+                rate: 'Rate (₹) *',
+                qty: 'Qty / Weight *',
+                addToBillBtn: 'Add to Bill',
+                billReceiptPreview: 'Bill Receipt (Open)',
+                thItem: 'Item',
+                thQty: 'Qty',
+                thRate: 'Rate',
+                thAmt: 'Amt',
+                totalAmount: 'TOTAL AMOUNT:',
+                shareWhatsApp: 'Share Bill on WhatsApp',
+                copyBill: 'Copy Text',
+                printReceipt: 'Print / PDF'
+            },
+            gu: {
+                looseItem: 'છૂટક વસ્તુ',
+                addNewItem: 'નવી વસ્તુ ઉમેરો',
+                editItemTitle: 'વસ્તુ સુધારો (Edit)',
+                cancel: 'રદ કરો',
+                itemNameEn: 'વસ્તુનું નામ (English) *',
+                itemNameGu: 'વસ્તુનું નામ (ગુજરાતી) *',
+                price: 'ભાવ (₹) *',
+                unit: 'એકમ (Unit)',
+                stock: 'સ્ટોક જથ્થો',
+                category: 'કેટેગરી',
+                saveItem: 'વસ્તુ સેવ કરો',
+                updateItem: 'અપડેટ કરો',
+                allItemsList: 'દુકાનની વસ્તુઓની યાદી',
+                totalSales: 'કુલ વેચાણ',
+                pendingUdhar: 'બાકી ઉધાર (ખાતા)',
+                allBills: 'બધા બિલ',
+                udharKhataOnly: 'માત્ર ઉધાર ખાતા',
+                shopDetails: 'દુકાનની વિગત (બિલ પર છપાશે)',
+                shopNameEn: 'દુકાનનું નામ (English)',
+                shopNameGu: 'દુકાનનું નામ (ગુજરાતી)',
+                shopPhone: 'મોબાઈલ નંબર',
+                shopAddress: 'સરનામું (ભાવનગર)',
+                saveSettings: 'વિગત સેવ કરો',
+                backupRestore: 'બેકઅપ અને રિસ્ટોર (Backup)',
+                backupDesc: 'તમારો હિસાબ અને વસ્તુઓ સુરક્ષિત રાખો. બેકઅપ ફાઈલ ડાઉનલોડ કરો.',
+                downloadBackup: 'બેકઅપ ડાઉનલોડ (.json)',
+                backupWhatsApp: 'WhatsApp પર હિસાબ મોકલો',
+                restoreFromFile: 'બેકઅપ ફાઈલમાંથી ડેટા પાછો લાવો (.json)',
+                restoreBtn: 'રિસ્ટોર કરો',
+                resetDemoDesc: 'ભાવનગરની મૂળ વસ્તુઓ ફરી લાવો',
+                resetDemoBtn: 'ડેમો વસ્તુઓ રીસેટ',
+                viewCurrentBill: 'ચાલુ બિલ જુઓ',
+                makeBill: 'બિલ ખોલો',
+                navBilling: 'બિલિંગ',
+                navItems: 'વસ્તુ (+/-)',
+                navBills: 'બિલ/ખાતા',
+                navBackup: 'બેકઅપ/સેટિંગ',
+                currentBillTitle: 'ગ્રાહકનું ચાલુ બિલ',
+                adjustQtyHint: 'છૂટક વજન માટે જથ્થા પર ટચ કરો (દા.ત. 0.25)',
+                clearCart: 'ખાલી કરો',
+                paymentMode: 'ચુકવણીની રીત',
+                discount: 'વળતર / Discount (₹):',
+                grandTotal: 'કુલ રકમ',
+                generateAndOpenBill: 'બિલ બનાવો અને ખોલો',
+                addLooseItemTitle: 'છૂટક વસ્તુ બિલમાં ઉમેરો',
+                itemName: 'વસ્તુનું નામ *',
+                rate: 'ભાવ (₹) *',
+                qty: 'જથ્થો / વજન *',
+                addToBillBtn: 'બિલમાં ઉમેરો',
+                billReceiptPreview: 'ગ્રાહક બિલ (Receipt)',
+                thItem: 'વસ્તુ',
+                thQty: 'જથ્થો',
+                thRate: 'ભાવ',
+                thAmt: 'રકમ',
+                totalAmount: 'કુલ ચૂકવવાપાત્ર રકમ:',
+                shareWhatsApp: 'WhatsApp પર બિલ મોકલો',
+                copyBill: 'બિલ કોપી કરો',
+                printReceipt: 'પ્રિન્ટ / PDF'
+            }
+        };
+
+        // ==================== 3. INITIALIZATION & STORAGE ====================
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = {
+                        ...appState,
+                        ...parsed,
+                        settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) }
+                    };
+                }
+            } catch (e) {
+                console.error('Failed to load state:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('Storage full! Please download a backup.', true);
+            }
+        }
+
+        function showToast(msg, isError = false) {
+            const container = document.getElementById('toast-container');
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            const text = document.getElementById('toast-message');
+
+            text.textContent = msg;
+            icon.textContent = isError ? '⚠' : '✓';
+            icon.className = isError ? 'text-rose-400 shrink-0 font-bold' : 'text-emerald-400 shrink-0 font-bold';
+
+            container.classList.remove('opacity-0', '-translate-y-4');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                container.classList.add('opacity-0', '-translate-y-4');
+            }, 2600);
+        }
+
+        // ==================== 4. LANGUAGE & NAVIGATION ====================
+        function toggleLanguage() {
+            appState.lang = appState.lang === 'en' ? 'gu' : 'en';
+            saveState();
+            applyLanguageUI();
+        }
+
+        function applyLanguageUI() {
+            const isGu = appState.lang === 'gu';
+            const dict = I18N[appState.lang];
+
+            // Toggle pills
+            const pillEn = document.getElementById('lang-pill-en');
+            const pillGu = document.getElementById('lang-pill-gu');
+            if (isGu) {
+                pillGu.className = 'px-2.5 py-1 rounded-full text-xs font-bold transition-all bg-white text-brand-700 shadow-sm';
+                pillEn.className = 'px-2.5 py-1 rounded-full text-xs font-bold transition-all text-white';
+            } else {
+                pillEn.className = 'px-2.5 py-1 rounded-full text-xs font-bold transition-all bg-white text-brand-700 shadow-sm';
+                pillGu.className = 'px-2.5 py-1 rounded-full text-xs font-bold transition-all text-white';
+            }
+
+            // Header Shop Name
+            document.getElementById('header-shop-name').textContent = isGu && appState.settings.shopNameGu
+                ? appState.settings.shopNameGu
+                : appState.settings.shopNameEn;
+            document.getElementById('header-shop-sub').textContent = appState.settings.address || 'Bhavnagar • Offline POS';
+
+            // Translate all data-i18n nodes
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) el.textContent = dict[key];
+            });
+
+            // Re-render dynamic lists
+            renderCategories();
+            renderPosItems();
+            renderInventoryList();
+            renderCartItems();
+            renderBillsHistory();
+        }
+
+        function switchTab(tabName) {
+            ['billing', 'inventory', 'history', 'settings'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const navBtn = document.getElementById(`nav-${t}`);
+                navBtn.classList.remove('text-brand-600', 'font-bold');
+                navBtn.classList.add('text-slate-500', 'font-medium');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            activeNav.classList.remove('text-slate-500', 'font-medium');
+            activeNav.classList.add('text-brand-600', 'font-bold');
+
+            // Show floating cart bar only on billing tab when cart has items
+            updateFloatingCartBar();
+
+            if (tabName === 'inventory') renderInventoryList();
+            if (tabName === 'history') renderBillsHistory();
+            if (tabName === 'settings') populateSettingsForm();
+        }
+
+        // ==================== 5. BILLING (POS) LOGIC ====================
+        function getItemDisplayName(item) {
+            if (appState.lang === 'gu') {
+                return item.nameGu ? item.nameGu : item.nameEn;
+            }
+            return item.nameEn;
+        }
+
+        function getItemSecondaryName(item) {
+            if (appState.lang === 'gu') {
+                return item.nameEn;
+            }
+            return item.nameGu || '';
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('pos-categories');
+            const cats = ['All', ...new Set(appState.items.map(i => i.category))];
+            const catLabelsGu = {
+                'All': 'બધું (All)',
+                'Oil & Ghee': 'તેલ-ઘી',
+                'Grains & Pulses': 'અનાજ-કઠોળ',
+                'Spices & Masala': 'મસાલા',
+                'Tea, Sugar & Jaggery': 'ચા-ખાંડ-ગોળ',
+                'Dairy & Bakery': 'દૂધ-બેકરી',
+                'Soap & Household': 'સાબુ-ઘરવપરાશ'
+            };
+
+            container.innerHTML = cats.map(cat => {
+                const active = selectedCategory === cat;
+                const label = appState.lang === 'gu' ? (catLabelsGu[cat] || cat) : cat;
+                return `
+                    <button onclick="selectCategory('${cat}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${active ? 'bg-brand-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
+                        ${label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(cat) {
+            selectedCategory = cat;
+            renderCategories();
+            renderPosItems();
+        }
+
+        function clearPosSearch() {
+            document.getElementById('pos-search').value = '';
+            renderPosItems();
+        }
+
+        function renderPosItems() {
+            const query = document.getElementById('pos-search').value.trim().toLowerCase();
+            document.getElementById('pos-search-clear').classList.toggle('hidden', !query);
+
+            const filtered = appState.items.filter(item => {
+                const matchCat = selectedCategory === 'All' || item.category === selectedCategory;
+                const matchQuery = !query ||
+                    item.nameEn.toLowerCase().includes(query) ||
+                    (item.nameGu && item.nameGu.toLowerCase().includes(query));
+                return matchCat && matchQuery;
+            });
+
+            const grid = document.getElementById('pos-items-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-10 bg-white rounded-2xl border border-dashed border-slate-300">
+                        <p class="text-sm font-semibold text-slate-500">${appState.lang === 'gu' ? 'કોઈ વસ્તુ મળી નથી' : 'No matching items found'}</p>
+                        <button onclick="openCustomItemModal()" class="mt-2 text-xs font-bold text-brand-600 underline">+ ${I18N[appState.lang].looseItem}</button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const inCart = cart.find(c => c.id === item.id);
+                const primaryName = getItemDisplayName(item);
+                const secondaryName = getItemSecondaryName(item);
+
+                return `
+                    <div onclick="addToCart('${item.id}')" class="relative bg-white rounded-2xl p-3 border ${inCart ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-200'} shadow-xs active:scale-97 transition cursor-pointer flex flex-col justify-between min-h-[108px]">
+                        ${inCart ? `<span class="absolute -top-2 -right-2 bg-brand-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-full shadow">${inCart.qty} ${item.unit}</span>` : ''}
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-xs sm:text-sm leading-snug line-clamp-2">${primaryName}</h3>
+                            ${secondaryName ? `<p class="text-[11px] text-slate-400 truncate mt-0.5">${secondaryName}</p>` : ''}
+                        </div>
+                        <div class="flex items-end justify-between mt-2 pt-1.5 border-t border-slate-100">
+                            <div>
+                                <span class="font-extrabold text-sm sm:text-base text-slate-900">₹${item.price}</span>
+                                <span class="text-[11px] text-slate-500">/${item.unit}</span>
+                            </div>
+                            <span class="w-7 h-7 rounded-lg bg-brand-50 text-brand-700 font-extrabold flex items-center justify-center text-base">+</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addToCart(itemId) {
+            const item = appState.items.find(i => i.id === itemId);
+            if (!item) return;
+
+            const existing = cart.find(c => c.id === itemId);
+            if (existing) {
+                existing.qty = Math.round((existing.qty + 1) * 100) / 100;
+            } else {
+                cart.push({
+                    id: item.id,
+                    nameEn: item.nameEn,
+                    nameGu: item.nameGu || '',
+                    price: Number(item.price),
+                    unit: item.unit,
+                    qty: 1
+                });
+            }
+            renderPosItems();
+            updateFloatingCartBar();
+        }
+
+        // Custom / Loose Item Modal
+        function openCustomItemModal() {
+            document.getElementById('custom-name').value = '';
+            document.getElementById('custom-price').value = '';
+            document.getElementById('custom-qty').value = '1';
+            document.getElementById('custom-item-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('custom-name').focus(), 100);
+        }
+
+        function closeCustomItemModal() {
+            document.getElementById('custom-item-modal').classList.add('hidden');
+        }
+
+        function addCustomItemToCart(e) {
+            e.preventDefault();
+            const name = document.getElementById('custom-name').value.trim();
+            const price = parseFloat(document.getElementById('custom-price').value);
+            const qty = parseFloat(document.getElementById('custom-qty').value);
+
+            if (!name || isNaN(price) || isNaN(qty) || qty <= 0) return;
+
+            cart.push({
+                id: 'custom_' + Date.now(),
+                nameEn: name,
+                nameGu: name,
+                price: price,
+                unit: 'pcs',
+                qty: qty
+            });
+
+            closeCustomItemModal();
+            updateFloatingCartBar();
+            showToast(appState.lang === 'gu' ? 'છૂટક વસ્તુ બિલમાં ઉમેરાઈ' : 'Loose item added to bill');
+        }
+
+        function updateFloatingCartBar() {
+            const bar = document.getElementById('floating-cart-bar');
+            const isBillingTab = !document.getElementById('tab-billing').classList.contains('hidden');
+
+            if (cart.length === 0 || !isBillingTab) {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            const totalQtyCount = cart.length;
+            const subTotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+            document.getElementById('cart-badge-count').textContent = `${totalQtyCount} ${appState.lang === 'gu' ? 'વસ્તુ' : 'Items'}`;
+            document.getElementById('cart-bar-total').textContent = `₹${subTotal.toFixed(2)}`;
+            bar.classList.remove('hidden');
+        }
+
+        // ==================== 6. CART DRAWER & BILL GENERATION ====================
+        function openCartDrawer() {
+            if (cart.length === 0) return;
+            renderCartItems();
+            document.getElementById('cart-modal').classList.remove('hidden');
+        }
+
+        function closeCartDrawer() {
+            document.getElementById('cart-modal').classList.add('hidden');
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById('cart-items-container');
+            if (cart.length === 0) {
+                closeCartDrawer();
+                return;
+            }
+
+            container.innerHTML = cart.map((item, idx) => {
+                const name = appState.lang === 'gu' && item.nameGu ? item.nameGu : item.nameEn;
+                const lineTotal = (item.price * item.qty).toFixed(2);
+
+                return `
+                    <div class="pt-2.5 first:pt-0 flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold text-xs sm:text-sm text-slate-800 truncate">${name}</p>
+                            <p class="text-[11px] text-slate-500">₹${item.price} / ${item.unit}</p>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="changeCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>
+                            <input type="number" step="0.05" min="0.05" value="${item.qty}" onchange="setCartQtyDirect(${idx}, this.value)" class="w-14 text-center py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-extrabold">
+                            <button onclick="changeCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+</button>
+                        </div>
+
+                        <div class="text-right w-16 shrink-0">
+                            <p class="font-extrabold text-xs sm:text-sm text-slate-900">₹${lineTotal}</p>
+                            <button onclick="removeCartItem(${idx})" class="text-[10px] text-rose-500 font-semibold">Remove</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updateCartTotals();
+        }
+
+        function changeCartQty(index, delta) {
+            const newQty = Math.round((cart[index].qty + delta) * 100) / 100;
+            if (newQty <= 0) {
+                cart.splice(index, 1);
+            } else {
+                cart[index].qty = newQty;
+            }
+            renderCartItems();
+            renderPosItems();
+            updateFloatingCartBar();
+        }
+
+        function setCartQtyDirect(index, val) {
+            const parsed = parseFloat(val);
+            if (isNaN(parsed) || parsed <= 0) {
+                cart.splice(index, 1);
+            } else {
+                cart[index].qty = parsed;
+            }
+            renderCartItems();
+            renderPosItems();
+            updateFloatingCartBar();
+        }
+
+        function removeCartItem(index) {
+            cart.splice(index, 1);
+            renderCartItems();
+            renderPosItems();
+            updateFloatingCartBar();
+        }
+
+        function clearCart() {
+            cart = [];
+            closeCartDrawer();
+            renderPosItems();
+            updateFloatingCartBar();
+        }
+
+        function setPaymentMode(mode) {
+            selectedPaymentMode = mode;
+            ['Cash', 'UPI', 'Udhar'].forEach(m => {
+                const btn = document.getElementById(`pay-${m}`);
+                if (m === mode) {
+                    btn.className = 'pay-mode-btn py-2 rounded-xl text-xs font-bold border-2 border-brand-600 bg-brand-50 text-brand-700';
+                } else {
+                    btn.className = 'pay-mode-btn py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600';
+                }
+            });
+        }
+
+        function updateCartTotals() {
+            const subTotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const discount = Math.max(0, parseFloat(document.getElementById('bill-discount').value) || 0);
+            const grandTotal = Math.max(0, subTotal - discount);
+            document.getElementById('checkout-grand-total').textContent = `₹${grandTotal.toFixed(2)}`;
+        }
+
+        function generateFinalBill() {
+            if (cart.length === 0) return;
+
+            const custName = document.getElementById('cust-name').value.trim() || (appState.lang === 'gu' ? 'રોકડ ગ્રાહક' : 'Walk-in Customer');
+            const custPhone = document.getElementById('cust-phone').value.trim().replace(/\D/g, '');
+            const discount = Math.max(0, parseFloat(document.getElementById('bill-discount').value) || 0);
+            const subTotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const grandTotal = Math.max(0, Math.round((subTotal - discount) * 100) / 100);
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+                ' ' + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+            const newBill = {
+                billNo: appState.nextBillNo++,
+                date: dateStr,
+                timestamp: now.getTime(),
+                customerName: custName,
+                customerPhone: custPhone,
+                paymentMode: selectedPaymentMode,
+                isPaid: selectedPaymentMode !== 'Udhar',
+                items: JSON.parse(JSON.stringify(cart)),
+                subTotal: subTotal,
+                discount: discount,
+                grandTotal: grandTotal
+            };
+
+            // Deduct stock from inventory
+            newBill.items.forEach(cItem => {
+                const invItem = appState.items.find(i => i.id === cItem.id);
+                if (invItem && typeof invItem.stock === 'number') {
+                    invItem.stock = Math.max(0, Math.round((invItem.stock - cItem.qty) * 100) / 100);
+                }
+            });
+
+            appState.bills.unshift(newBill);
+            saveState();
+
+            // Reset cart & form inputs
+            cart = [];
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-phone').value = '';
+            document.getElementById('bill-discount').value = '0';
+            setPaymentMode('Cash');
+
+            closeCartDrawer();
+            renderPosItems();
+            updateFloatingCartBar();
+
+            // Open Receipt Modal immediately ("Bill Opening")
+            openReceiptModal(newBill);
+        }
+
+        // ==================== 7. BILL OPENING & WHATSAPP SHARING ====================
+        function openReceiptModal(bill) {
+            currentOpenedBill = bill;
+            const isGu = appState.lang === 'gu';
+
+            document.getElementById('rec-shop-name').textContent = isGu && appState.settings.shopNameGu
+                ? appState.settings.shopNameGu
+                : appState.settings.shopNameEn;
+            document.getElementById('rec-shop-address').textContent = appState.settings.address || 'Bhavnagar, Gujarat';
+            document.getElementById('rec-shop-phone').textContent = appState.settings.phone ? `Mo: +91 ${appState.settings.phone}` : '';
+
+            document.getElementById('rec-bill-no').textContent = `#${bill.billNo}`;
+            document.getElementById('rec-cust-name').textContent = bill.customerName + (bill.customerPhone ? ` (${bill.customerPhone})` : '');
+            document.getElementById('rec-date').textContent = bill.date;
+
+            const badge = document.getElementById('rec-pay-badge');
+            if (bill.paymentMode === 'Udhar' && !bill.isPaid) {
+                badge.textContent = isGu ? 'ઉધાર (UDHAR)' : 'UDHAR (PENDING)';
+                badge.className = 'px-2 py-0.5 rounded font-bold text-[11px] bg-rose-100 text-rose-800';
+            } else {
+                badge.textContent = `${bill.paymentMode.toUpperCase()} • PAID`;
+                badge.className = 'px-2 py-0.5 rounded font-bold text-[11px] bg-emerald-100 text-emerald-800';
+            }
+
+            const tbody = document.getElementById('rec-items-body');
+            tbody.innerHTML = bill.items.map(it => {
+                const name = isGu && it.nameGu ? it.nameGu : it.nameEn;
+                const amt = (it.price * it.qty).toFixed(2);
+                return `
+                    <tr>
+                        <td class="py-1.5 font-medium text-slate-800">${name}</td>
+                        <td class="py-1.5 text-center text-slate-600">${it.qty} ${it.unit}</td>
+                        <td class="py-1.5 text-right text-slate-600">₹${it.price}</td>
+                        <td class="py-1.5 text-right font-bold text-slate-900">₹${amt}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const discRow = document.getElementById('rec-discount-row');
+            if (bill.discount > 0) {
+                discRow.classList.remove('hidden');
+                document.getElementById('rec-discount').textContent = `-₹${bill.discount.toFixed(2)}`;
+            } else {
+                discRow.classList.add('hidden');
+            }
+
+            document.getElementById('rec-grand-total').textContent = `₹${bill.grandTotal.toFixed(2)}`;
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        function buildWhatsAppBillText(bill) {
+            const isGu = appState.lang === 'gu';
+            const shopTitle = isGu && appState.settings.shopNameGu
+                ? appState.settings.shopNameGu
+                : appState.settings.shopNameEn;
+
+            let lines = [];
+            lines.push(`🧾 *${shopTitle}*`);
+            if (appState.settings.address) lines.push(`📍 ${appState.settings.address}`);
+            lines.push(`--------------------------------`);
+            lines.push(`${isGu ? 'બિલ નં' : 'Bill No'}: *#${bill.billNo}*`);
+            lines.push(`${isGu ? 'તારીખ' : 'Date'}: ${bill.date}`);
+            lines.push(`${isGu ? 'ગ્રાહક' : 'Customer'}: ${bill.customerName}`);
+            lines.push(`--------------------------------`);
+
+            bill.items.forEach((it, i) => {
+                const name = isGu && it.nameGu ? it.nameGu : it.nameEn;
+                const amt = (it.price * it.qty).toFixed(2);
+                lines.push(`${i + 1}. ${name}`);
+                lines.push(`   ${it.qty} ${it.unit} x ₹${it.price} = *₹${amt}*`);
+            });
+
+            lines.push(`--------------------------------`);
+            if (bill.discount > 0) {
+                lines.push(`${isGu ? 'વળતર (Discount)' : 'Discount'}: -₹${bill.discount.toFixed(2)}`);
+            }
+            lines.push(`💰 *${isGu ? 'કુલ રકમ' : 'TOTAL'}: ₹${bill.grandTotal.toFixed(2)}*`);
+
+            const statusStr = (bill.paymentMode === 'Udhar' && !bill.isPaid)
+                ? (isGu ? 'બાકી ઉધાર (Udhar)' : 'Pending Udhar')
+                : `${bill.paymentMode} (Paid ✓)`;
+            lines.push(`${isGu ? 'ચુકવણી' : 'Status'}: ${statusStr}`);
+            lines.push(`--------------------------------`);
+            lines.push(isGu ? `🙏 આભાર! ફરી પધારશો.` : `🙏 Thank you for shopping with us!`);
+
+            return lines.join('\n');
+        }
+
+        function shareCurrentBillOnWhatsApp() {
+            if (!currentOpenedBill) return;
+            const text = buildWhatsAppBillText(currentOpenedBill);
+            const encoded = encodeURIComponent(text);
+
+            let phone = (currentOpenedBill.customerPhone || '').replace(/\D/g, '');
+            if (phone.length === 10) {
+                phone = '91' + phone;
+            }
+
+            const waUrl = phone
+                ? `https://wa.me/${phone}?text=${encoded}`
+                : `https://wa.me/?text=${encoded}`;
+
+            window.open(waUrl, '_blank');
+        }
+
+        function copyReceiptText() {
+            if (!currentOpenedBill) return;
+            const text = buildWhatsAppBillText(currentOpenedBill);
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast(appState.lang === 'gu' ? 'બિલ કોપી થઈ ગયું!' : 'Bill copied to clipboard!');
+        }
+
+        // ==================== 8. MANUAL ADD / EDIT / REMOVE ITEMS ====================
+        function saveInventoryItem(e) {
+            e.preventDefault();
+            const editId = document.getElementById('item-id').value;
+            const nameEn = document.getElementById('item-name-en').value.trim();
+            const nameGu = document.getElementById('item-name-gu').value.trim();
+            const price = parseFloat(document.getElementById('item-price').value);
+            const unit = document.getElementById('item-unit').value;
+            const stock = parseFloat(document.getElementById('item-stock').value) || 0;
+            const category = document.getElementById('item-category').value;
+
+            if (!nameEn || isNaN(price)) return;
+
+            if (editId) {
+                const idx = appState.items.findIndex(i => i.id === editId);
+                if (idx !== -1) {
+                    appState.items[idx] = { id: editId, nameEn, nameGu, price, unit, stock, category };
+                }
+                showToast(appState.lang === 'gu' ? 'વસ્તુ અપડેટ થઈ ગઈ' : 'Item updated successfully');
+            } else {
+                appState.items.unshift({
+                    id: 'itm_' + Date.now(),
+                    nameEn,
+                    nameGu,
+                    price,
+                    unit,
+                    stock,
+                    category
+                });
+                showToast(appState.lang === 'gu' ? 'નવી વસ્તુ ઉમેરાઈ ગઈ' : 'New item added');
+            }
+
+            saveState();
+            resetItemForm();
+            renderInventoryList();
+            renderCategories();
+            renderPosItems();
+        }
+
+        function editInventoryItem(id) {
+            const item = appState.items.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('item-id').value = item.id;
+            document.getElementById('item-name-en').value = item.nameEn;
+            document.getElementById('item-name-gu').value = item.nameGu || '';
+            document.getElementById('item-price').value = item.price;
+            document.getElementById('item-unit').value = item.unit;
+            document.getElementById('item-stock').value = item.stock ?? 0;
+            document.getElementById('item-category').value = item.category;
+
+            document.getElementById('inv-form-title').querySelector('span:last-child').textContent = I18N[appState.lang].editItemTitle;
+            document.getElementById('inv-submit-btn').textContent = I18N[appState.lang].updateItem;
+            document.getElementById('inv-cancel-edit').classList.remove('hidden');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetItemForm() {
+            document.getElementById('item-form').reset();
+            document.getElementById('item-id').value = '';
+            document.getElementById('inv-form-title').querySelector('span:last-child').textContent = I18N[appState.lang].addNewItem;
+            document.getElementById('inv-submit-btn').textContent = I18N[appState.lang].saveItem;
+            document.getElementById('inv-cancel-edit').classList.add('hidden');
+        }
+
+        function deleteInventoryItem(id) {
+            openConfirmModal(
+                appState.lang === 'gu' ? 'શું તમે ખરેખર આ વસ્તુ કાઢી નાખવા માંગો છો?' : 'Remove this item from your shop list?',
+                () => {
+                    appState.items = appState.items.filter(i => i.id !== id);
+                    saveState();
+                    renderInventoryList();
+                    renderCategories();
+                    renderPosItems();
+                    showToast(appState.lang === 'gu' ? 'વસ્તુ કાઢી નાખવામાં આવી' : 'Item removed');
+                }
+            );
+        }
+
+        function renderInventoryList() {
+            const query = (document.getElementById('inv-search').value || '').trim().toLowerCase();
+            const filtered = appState.items.filter(item =>
+                !query ||
+                item.nameEn.toLowerCase().includes(query) ||
+                (item.nameGu && item.nameGu.toLowerCase().includes(query))
+            );
+
+            document.getElementById('inv-total-count').textContent = filtered.length;
+            const list = document.getElementById('inventory-list');
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<p class="text-center py-6 text-xs text-slate-400">No items found.</p>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(item => `
+                <div class="py-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-bold text-sm text-slate-800 truncate">${item.nameEn}</p>
+                        <p class="text-xs text-slate-500 truncate">${item.nameGu || ''} • <span class="text-brand-700 font-semibold">₹${item.price}/${item.unit}</span> • Stock: ${item.stock}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="editInventoryItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Edit</button>
+                        <button onclick="deleteInventoryItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs">Remove</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== 9. BILLS HISTORY & UDHAR KHATA ====================
+        function setHistoryFilter(filter) {
+            historyFilter = filter;
+            const btnAll = document.getElementById('hist-filter-all');
+            const btnUdhar = document.getElementById('hist-filter-udhar');
+
+            if (filter === 'all') {
+                btnAll.className = 'flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-slate-800 shadow-sm transition';
+                btnUdhar.className = 'flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 transition';
+            } else {
+                btnUdhar.className = 'flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-rose-700 shadow-sm transition';
+                btnAll.className = 'flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 transition';
+            }
+            renderBillsHistory();
+        }
+
+        function renderBillsHistory() {
+            // Update KPIs
+            const totalSales = appState.bills.reduce((s, b) => s + b.grandTotal, 0);
+            const udharBills = appState.bills.filter(b => b.paymentMode === 'Udhar' && !b.isPaid);
+            const pendingUdhar = udharBills.reduce((s, b) => s + b.grandTotal, 0);
+
+            document.getElementById('kpi-total-sales').textContent = `₹${totalSales.toFixed(0)}`;
+            document.getElementById('kpi-bill-count').textContent = `${appState.bills.length} Bills`;
+            document.getElementById('kpi-pending-udhar').textContent = `₹${pendingUdhar.toFixed(0)}`;
+            document.getElementById('kpi-udhar-count').textContent = `${udharBills.length} Pending`;
+
+            const query = (document.getElementById('hist-search').value || '').trim().toLowerCase();
+            const filtered = appState.bills.filter(b => {
+                const matchTab = historyFilter === 'all' || (b.paymentMode === 'Udhar' && !b.isPaid);
+                const matchQuery = !query ||
+                    String(b.billNo).includes(query) ||
+                    b.customerName.toLowerCase().includes(query) ||
+                    (b.customerPhone && b.customerPhone.includes(query));
+                return matchTab && matchQuery;
+            });
+
+            const list = document.getElementById('bills-history-list');
+            if (filtered.length === 0) {
+                list.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
+                        <p class="text-sm font-semibold text-slate-500">${appState.lang === 'gu' ? 'કોઈ બિલ મળ્યું નથી' : 'No bills recorded yet'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = filtered.map(bill => {
+                const isUdharPending = bill.paymentMode === 'Udhar' && !bill.isPaid;
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 border ${isUdharPending ? 'border-rose-200' : 'border-slate-200'} shadow-xs space-y-2.5">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-extrabold text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${bill.billNo}</span>
+                                    <h4 class="font-bold text-sm text-slate-800">${bill.customerName}</h4>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">${bill.date} • ${bill.items.length} items</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-extrabold text-base text-slate-900">₹${bill.grandTotal.toFixed(2)}</p>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isUdharPending ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                                    ${isUdharPending ? 'UDHAR PENDING' : bill.paymentMode.toUpperCase()}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
+                            <div class="flex gap-1.5">
+                                <button onclick="reopenBillByNo(${bill.billNo})" class="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 font-bold text-xs hover:bg-brand-100">Open / WhatsApp</button>
+                                ${isUdharPending ? `<button onclick="markUdharPaid(${bill.billNo})" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700">✓ Mark Paid</button>` : ''}
+                            </div>
+                            <button onclick="deleteBill(${bill.billNo})" class="text-xs text-slate-400 hover:text-rose-600 px-2 py-1">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function reopenBillByNo(billNo) {
+            const bill = appState.bills.find(b => b.billNo === billNo);
+            if (bill) openReceiptModal(bill);
+        }
+
+        function markUdharPaid(billNo) {
+            const bill = appState.bills.find(b => b.billNo === billNo);
+            if (!bill) return;
+            bill.isPaid = true;
+            saveState();
+            renderBillsHistory();
+            showToast(appState.lang === 'gu' ? 'ઉધાર ખાતું જમા થઈ ગયું!' : 'Udhar marked as Paid!');
+        }
+
+        function deleteBill(billNo) {
+            openConfirmModal(
+                appState.lang === 'gu' ? `બિલ #${billNo} કાઢી નાખવું છે?` : `Delete Bill #${billNo}?`,
+                () => {
+                    appState.bills = appState.bills.filter(b => b.billNo !== billNo);
+                    saveState();
+                    renderBillsHistory();
+                    showToast('Bill deleted');
+                }
+            );
+        }
+
+        // ==================== 10. SETTINGS, BACKUP & RESTORE ====================
+        function populateSettingsForm() {
+            document.getElementById('set-shop-en').value = appState.settings.shopNameEn;
+            document.getElementById('set-shop-gu').value = appState.settings.shopNameGu || '';
+            document.getElementById('set-shop-phone').value = appState.settings.phone || '';
+            document.getElementById('set-shop-address').value = appState.settings.address || '';
+        }
+
+        function saveShopSettings(e) {
+            e.preventDefault();
+            appState.settings.shopNameEn = document.getElementById('set-shop-en').value.trim() || DEFAULT_SETTINGS.shopNameEn;
+            appState.settings.shopNameGu = document.getElementById('set-shop-gu').value.trim();
+            appState.settings.phone = document.getElementById('set-shop-phone').value.trim();
+            appState.settings.address = document.getElementById('set-shop-address').value.trim();
+            saveState();
+            applyLanguageUI();
+            showToast(appState.lang === 'gu' ? 'દુકાનની વિગત સેવ થઈ ગઈ' : 'Shop details saved');
+        }
+
+        function downloadBackup() {
+            const backupPayload = {
+                app: 'Bhavnagar_Kariyana_POS',
+                exportedAt: new Date().toISOString(),
+                data: appState
+            };
+            const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `Kariyana_Backup_${dateTag}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(appState.lang === 'gu' ? 'બેકઅપ ફાઈલ ડાઉનલોડ થઈ ગઈ!' : 'Backup file downloaded!');
+        }
+
+        function shareBackupWhatsApp() {
+            const totalSales = appState.bills.reduce((s, b) => s + b.grandTotal, 0);
+            const pendingUdhar = appState.bills.filter(b => b.paymentMode === 'Udhar' && !b.isPaid).reduce((s, b) => s + b.grandTotal, 0);
+            const msg = [
+                `📊 *${appState.settings.shopNameEn} - Daily Summary*`,
+                `📅 Date: ${new Date().toLocaleDateString('en-IN')}`,
+                `📦 Total Items: ${appState.items.length}`,
+                `🧾 Total Bills: ${appState.bills.length}`,
+                `💰 Total Sales: ₹${totalSales.toFixed(2)}`,
+                `📒 Pending Udhar: ₹${pendingUdhar.toFixed(2)}`
+            ].join('\n');
+
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function restoreBackup() {
+            const fileInput = document.getElementById('restore-file-input');
+            const file = fileInput.files[0];
+            if (!file) {
+                showToast('Please select a .json backup file first', true);
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const restoredData = parsed.data ? parsed.data : parsed;
+
+                    if (!Array.isArray(restoredData.items) || !Array.isArray(restoredData.bills)) {
+                        throw new Error('Invalid backup structure');
+                    }
+
+                    openConfirmModal(
+                        appState.lang === 'gu' ? 'શું તમે આ બેકઅપ ફાઈલથી ડેટા રિસ્ટોર કરવા માંગો છો?' : 'Replace current shop data with this backup?',
+                        () => {
+                            appState = {
+                                ...appState,
+                                ...restoredData,
+                                settings: { ...DEFAULT_SETTINGS, ...(restoredData.settings || {}) }
+                            };
+                            saveState();
+                            applyLanguageUI();
+                            populateSettingsForm();
+                            fileInput.value = '';
+                            showToast(appState.lang === 'gu' ? 'ડેટા સફળતાપૂર્વક રિસ્ટોર થઈ ગયો!' : 'Backup restored successfully!');
+                        }
+                    );
+                } catch (err) {
+                    showToast('Invalid backup file!', true);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmResetDemo() {
+            openConfirmModal(
+                appState.lang === 'gu' ? 'શું તમે મૂળ ભાવનગર કરિયાણાની યાદી ફરી લાવવા માંગો છો?' : 'Reset items back to default Bhavnagar Kariyana list?',
+                () => {
+                    appState.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+                    saveState();
+                    applyLanguageUI();
+                    showToast('Default items restored');
+                }
+            );
+        }
+
+        // Custom Confirm Dialog
+        function openConfirmModal(text, onYes) {
+            document.getElementById('confirm-text').textContent = text;
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            yesBtn.onclick = () => {
+                closeConfirmModal();
+                onYes();
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        // ==================== BOOTSTRAP ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            applyLanguageUI();
+            switchTab('billing');
+        });
+    </script>
+</body>
+</html>
